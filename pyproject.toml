@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sqlyzerviewer"
+version = "0.1.0"
+description = "Read-only hex viewer for SQLite database files, WAL files, and journal files"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = ["Flask>=2.3", "flask-compress>=1.13"]
+
+[project.optional-dependencies]
+prod = ["gunicorn>=21.2"]
+
+[project.scripts]
+sqlyzerviewer = "sqlyzerviewer.app:run"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

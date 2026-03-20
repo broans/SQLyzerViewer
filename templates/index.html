@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SQLyzerViewer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='viewer.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='signatures.css') }}">
+</head>
+<body data-db="{{ selected_db or '' }}">
+    <header class="page-header">
+        <div class="page-header-left">
+            <h1>SQLyzerViewer</h1>
+            <p class="subtitle">Read-only page and WAL frame inspection</p>
+        </div>
+        <div class="header-controls">
+            <select id="palette-select" class="palette-select">
+                <option value="">Original</option>
+                <option value="nord">Nord</option>
+                <option value="solarized">Solarized</option>
+                <option value="everforest">Everforest</option>
+                <option value="gruvbox-soft">Gruvbox</option>
+                <option value="catppuccin">Catppuccin</option>
+                <option value="paper-soft">Paper</option>
+            </select>
+            <button type="button" class="theme-toggle" id="theme-toggle">
+                <span class="theme-icon">◐</span>
+                <span class="theme-label">Theme</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="layout">
+        <section class="viewer">
+            {% if selected_db %}
+                <div class="viewer-header">
+                    <h2>Viewing: {{ selected_db }}</h2>
+                    <div class="two-column-layout">
+                        <div class="left-column">
+                            <div class="controls">
+                                <label>
+                                    File
+                                    <select id="file-select"></select>
+                                </label>
+                                <label>
+                                    Page / Frame
+                                    <select id="unit-select"></select>
+                                </label>
+                                <div class="address-controls" id="address-toggle">
+                                    <div class="address-group">
+                                        <span class="address-label">Local</span>
+                                        <div class="toggle-group">
+                                            <button type="button" class="toggle-button" data-mode="local-hex">Hex</button>
+                                            <button type="button" class="toggle-button" data-mode="local-dec">Dec</button>
+                                        </div>
+                                    </div>
+                                    <div class="address-group">
+                                        <span class="address-label">File</span>
+                                        <div class="toggle-group">
+                                            <button type="button" class="toggle-button" data-mode="file-hex">Hex</button>
+                                            <button type="button" class="toggle-button" data-mode="file-dec">Dec</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="meta" id="meta"></div>
+                        </div>
+                        <div class="right-column">
+                            <div class="info-box" id="info-box">
+                                <div class="info-box-empty">Click on bytes to see details</div>
+                                <div class="info-box-content" style="display: none;">
+                                    <div class="info-type" id="info-type"></div>
+                                    <div class="info-title" id="info-title"></div>
+                                    <div class="info-value" id="info-value"></div>
+                                    <div class="info-range" id="info-range"></div>
+                                    <div class="info-address" id="info-address"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="hex-container" id="hex-container" style="{{ column_style }}">
+                    <div class="hex-header-row hex-row">
+                        <span class="hex-offset">Offset</span>
+                        <span class="hex-gap"></span>
+                        <span class="hex-bytes">Hex</span>
+                        <span class="hex-gap"></span>
+                        <span class="hex-text">Text</span>
+                    </div>
+                    <div class="hex-rows" id="hex-rows">Loading...</div>
+                </div>
+            {% else %}
+                <div class="empty">No database configured.</div>
+            {% endif %}
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='viewer.js') }}"></script>
+</body>
+</html>
