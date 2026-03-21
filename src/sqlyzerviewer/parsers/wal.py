@@ -16,7 +16,8 @@ def read_header(wal_path):
     with wal_path.open("rb") as handle:
         header = handle.read(32)
 
-    magic, version, page_size, checkpoint_seq = struct.unpack(">IIII", header[:16])
+    magic, version, page_size_raw, checkpoint_seq = struct.unpack(">IIII", header[:16])
+    page_size = 65536 if page_size_raw == 1 else page_size_raw
 
     if magic not in _VALID_MAGIC:
         raise ValueError(f"Invalid WAL magic number: 0x{magic:08X}")
@@ -36,11 +37,20 @@ def read_header(wal_path):
 
 
 def get_frame_count(wal_path, page_size):
+    if page_size not in _VALID_PAGE_SIZES:
+        raise ValueError(f"Invalid WAL page size: {page_size}")
     file_size = wal_path.stat().st_size
     frame_size = 24 + page_size
     if file_size < 32:
         return 0
-    return (file_size - 32) // frame_size
+    payload_size = file_size - 32
+    remainder = payload_size % frame_size
+    if remainder != 0:
+        raise ValueError(
+            "WAL file contains a partial frame "
+            f"(payload_size={payload_size}, frame_size={frame_size}, remainder={remainder})"
+        )
+    return payload_size // frame_size
 
 
 def read_wal_header_data(wal_path):

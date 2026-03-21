@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sqlyzerviewer"
 version = "0.1.0"
-description = "Read-only hex viewer for SQLite database files, WAL files, and journal files"
+description = "Read-only hex viewer for SQLite database files and WAL files"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -22,3 +22,6 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+sqlyzerviewer = ["templates/*.html", "static/*.css", "static/*.js"]

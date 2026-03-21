@@ -74,6 +74,11 @@
 
     const fileSelect = document.getElementById("file-select");
     const unitSelect = document.getElementById("unit-select");
+    const unitWindowPrev = document.getElementById("unit-window-prev");
+    const unitWindowNext = document.getElementById("unit-window-next");
+    const unitWindowLabel = document.getElementById("unit-window-label");
+    const unitJumpInput = document.getElementById("unit-jump-input");
+    const unitJumpGo = document.getElementById("unit-jump-go");
     const hexRows = document.getElementById("hex-rows");
     const metaBox = document.getElementById("meta");
     const addressToggle = document.getElementById("address-toggle");
@@ -88,6 +93,9 @@
     let addressMode = "local-hex";
     let cachedRows = [];
     let cachedMeta = {};
+    let unitWindowOffset = 0;
+    let currentUnitMeta = {};
+    const UNIT_WINDOW_LIMIT = 200;
 
     // Label map for event delegation
     let labelMap = {};
@@ -362,35 +370,85 @@
         }
     };
 
+    const updateUnitControls = (meta) => {
+        currentUnitMeta = meta || {};
+
+        if (unitWindowPrev) {
+            unitWindowPrev.disabled = !meta || !meta.has_prev_window;
+        }
+        if (unitWindowNext) {
+            unitWindowNext.disabled = !meta || !meta.has_next_window;
+        }
+        if (unitWindowLabel) {
+            if (meta && meta.unit_window_start !== null && meta.unit_window_end !== null) {
+                unitWindowLabel.textContent = `${meta.unit_window_start}-${meta.unit_window_end} / ${meta.unit_total}`;
+            } else {
+                unitWindowLabel.textContent = "";
+            }
+        }
+        if (unitJumpInput) {
+            if (meta && meta.unit_min !== null && meta.unit_max !== null) {
+                unitJumpInput.min = String(meta.unit_min);
+                unitJumpInput.max = String(meta.unit_max);
+                unitJumpInput.placeholder = `${meta.unit_min}-${meta.unit_max}`;
+            } else {
+                unitJumpInput.removeAttribute("min");
+                unitJumpInput.removeAttribute("max");
+                unitJumpInput.placeholder = "";
+            }
+        }
+    };
+
     // Add scroll listener
     hexRows.addEventListener("scroll", handleScroll);
 
-    const loadUnits = async () => {
+    const loadUnits = async ({ offset = 0, preferredUnit = null, autoLoad = true } = {}) => {
         const fileKey = fileSelect.value;
         unitSelect.innerHTML = "";
         hexRows.textContent = "Loading...";
         try {
-            const data = await fetchJson(`/api/${encodeDb}/units?file=${encodeURIComponent(fileKey)}`);
-            data.units.forEach((unit) => {
+            const data = await fetchJson(
+                `/api/${encodeDb}/units?file=${encodeURIComponent(fileKey)}&offset=${encodeURIComponent(offset)}&limit=${UNIT_WINDOW_LIMIT}`
+            );
+            const units = data.units || [];
+            const meta = data.meta || {};
+            unitWindowOffset = Number(meta.unit_offset) || 0;
+            updateUnitControls(meta);
+
+            units.forEach((unit) => {
                 const option = document.createElement("option");
                 option.value = unit;
                 option.textContent = unit;
                 unitSelect.appendChild(option);
             });
-            if (data.units.length) {
-                unitSelect.value = data.units[0];
-                await loadUnit();
+
+            if (units.length) {
+                let selected = units[0];
+                if (preferredUnit !== null && preferredUnit !== undefined) {
+                    const target = Number(preferredUnit);
+                    if (units.includes(target)) {
+                        selected = target;
+                    }
+                }
+                unitSelect.value = String(selected);
+                if (autoLoad) {
+                    await loadUnit(selected);
+                }
             } else {
                 hexRows.textContent = "(no units)";
             }
         } catch (error) {
+            updateUnitControls(null);
             hexRows.textContent = error.message;
         }
     };
 
-    const loadUnit = async () => {
+    const loadUnit = async (explicitUnit = null) => {
         const fileKey = fileSelect.value;
-        const unit = unitSelect.value;
+        const unit = explicitUnit !== null ? explicitUnit : unitSelect.value;
+        if (unit === "" || unit === null || unit === undefined) {
+            return;
+        }
         hexRows.textContent = "Loading...";
         try {
             const data = await fetchJson(
@@ -404,6 +462,36 @@
         }
     };
 
+    const jumpToUnit = async () => {
+        if (!unitJumpInput) {
+            return;
+        }
+        const raw = unitJumpInput.value.trim();
+        if (!raw) {
+            return;
+        }
+        const target = Number.parseInt(raw, 10);
+        if (Number.isNaN(target)) {
+            hexRows.textContent = "Unit must be an integer";
+            return;
+        }
+
+        const min = currentUnitMeta.unit_min;
+        const max = currentUnitMeta.unit_max;
+        if (min === null || min === undefined || max === null || max === undefined) {
+            return;
+        }
+        if (target < min || target > max) {
+            hexRows.textContent = `Unit out of range (${min}-${max})`;
+            return;
+        }
+
+        const offset = Math.floor((target - min) / UNIT_WINDOW_LIMIT) * UNIT_WINDOW_LIMIT;
+        await loadUnits({ offset, preferredUnit: target, autoLoad: false });
+        unitSelect.value = String(target);
+        await loadUnit(target);
+    };
+
     const loadFiles = async () => {
         try {
             const data = await fetchJson(`/api/${encodeDb}/files`);
@@ -415,15 +503,43 @@
             });
             if (data.files.length) {
                 fileSelect.value = data.files[0].key;
-                await loadUnits();
+                unitWindowOffset = 0;
+                updateUnitControls(null);
+                await loadUnits({ offset: unitWindowOffset });
             }
         } catch (error) {
             hexRows.textContent = error.message;
         }
     };
 
-    fileSelect.addEventListener("change", loadUnits);
-    unitSelect.addEventListener("change", loadUnit);
+    fileSelect.addEventListener("change", async () => {
+        unitWindowOffset = 0;
+        await loadUnits({ offset: unitWindowOffset });
+    });
+    unitSelect.addEventListener("change", () => loadUnit());
+    if (unitWindowPrev) {
+        unitWindowPrev.addEventListener("click", async () => {
+            const nextOffset = Math.max(unitWindowOffset - UNIT_WINDOW_LIMIT, 0);
+            await loadUnits({ offset: nextOffset, preferredUnit: Number(unitSelect.value) });
+        });
+    }
+    if (unitWindowNext) {
+        unitWindowNext.addEventListener("click", async () => {
+            const nextOffset = unitWindowOffset + UNIT_WINDOW_LIMIT;
+            await loadUnits({ offset: nextOffset, preferredUnit: Number(unitSelect.value) });
+        });
+    }
+    if (unitJumpGo) {
+        unitJumpGo.addEventListener("click", jumpToUnit);
+    }
+    if (unitJumpInput) {
+        unitJumpInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                jumpToUnit();
+            }
+        });
+    }
     if (addressToggle) {
         addressToggle.addEventListener("click", (event) => {
             const button = event.target.closest(".toggle-button");

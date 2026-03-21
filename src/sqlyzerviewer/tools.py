@@ -94,7 +94,7 @@ def convert_varint(hx: str) -> Tuple[int, int] | None:
         nibble += 2
     return ctypes.c_longlong(uX).value, nibble // 2
 
-def varint_to_int(offset: int, data_view: memoryview) -> Tuple[int, int] | None:
+def varint_to_int(offset: int, data_view: memoryview) -> Tuple[int, int]:
     """
     :param offset: Offset within the memoryview where the varint begins
     :param data_view: Memory view
@@ -102,11 +102,16 @@ def varint_to_int(offset: int, data_view: memoryview) -> Tuple[int, int] | None:
     :return length: Varint length
     """
     hex_str = ''
-    for i in range(offset, offset + 9):
-        byte = data_view[i] # Can raise IndexError
+    for i in range(offset, min(offset + 9, len(data_view))):
+        byte = data_view[i]
         hex_str += f'{byte:02x}'
         if byte & 0x80 == 0:
             break
+    if not hex_str:
+        return 0, 1
+    last_byte = int(hex_str[-2:], 16)
+    if last_byte & 0x80:
+        hex_str = hex_str[:-2] + format(last_byte & 0x7f, '02x')
     return convert_varint(hex_str)
 
 def decode_twos_complement(encoded: bytes):

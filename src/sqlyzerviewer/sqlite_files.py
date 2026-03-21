@@ -12,10 +12,7 @@ def resolve_db_path(db_name, default_db_path):
 
 def get_related_files(db_path):
     wal_path = Path(f"{db_path}-wal")
-    journal_path = Path(f"{db_path}-journal")
     files = {"db": db_path}
-    if wal_path.exists():
+    if wal_path.is_file():
         files["wal"] = wal_path
-    if journal_path.exists():
-        files["journal"] = journal_path
     return files

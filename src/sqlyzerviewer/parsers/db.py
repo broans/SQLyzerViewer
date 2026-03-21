@@ -6,6 +6,8 @@ ENCODING_MAP = {
     2: "UTF-16le",
     3: "UTF-16be",
 }
+_SQLITE_MAGIC = b"SQLite format 3\x00"
+_VALID_PAGE_SIZES = {1 << n for n in range(9, 16)} | {65536}
 
 
 def read_header(db_path):
@@ -13,10 +15,14 @@ def read_header(db_path):
         header = handle.read(100)
     if len(header) < 100:
         raise ValueError("Database header is too small")
+    if header[:16] != _SQLITE_MAGIC:
+        raise ValueError("Invalid SQLite database header magic")
 
     page_size = struct.unpack(">H", header[16:18])[0]
     if page_size == 1:
         page_size = 65536
+    if page_size not in _VALID_PAGE_SIZES:
+        raise ValueError(f"Invalid database page size: {page_size}")
 
     encoding_code = struct.unpack(">I", header[56:60])[0]
     encoding = ENCODING_MAP.get(encoding_code, "UTF-8")
@@ -25,7 +31,14 @@ def read_header(db_path):
 
 
 def get_page_count(db_path, page_size):
+    if page_size <= 0:
+        raise ValueError(f"Invalid page size: {page_size}")
     file_size = db_path.stat().st_size
+    if file_size % page_size != 0:
+        raise ValueError(
+            "Database file size is not a multiple of page size "
+            f"(size={file_size}, page_size={page_size})"
+        )
     return file_size // page_size
 
 

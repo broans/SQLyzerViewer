@@ -1,18 +1,8 @@
-from pathlib import Path
-
-from flask import Flask
-from flask_compress import Compress
-
-compress = Compress()
-
-
 def create_app(default_db_path=None):
-    project_root = Path(__file__).resolve().parents[2]
-    app = Flask(
-        __name__,
-        template_folder=str(project_root / "templates"),
-        static_folder=str(project_root / "static"),
-    )
+    from flask import Flask
+    from flask_compress import Compress
+
+    app = Flask(__name__, template_folder="templates", static_folder="static")
     if default_db_path:
         app.config["DEFAULT_DB_PATH"] = str(default_db_path)
 
@@ -25,7 +15,7 @@ def create_app(default_db_path=None):
         "application/javascript",
     ]
     app.config["COMPRESS_MIN_SIZE"] = 500
-    compress.init_app(app)
+    Compress(app)
 
     from .routes import bp as routes_bp
 

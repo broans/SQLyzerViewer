@@ -767,7 +767,7 @@ def _get_serial_type_convert(serial_type: int) -> str:
     elif serial_type in (8, 9):
         return "const_int"
     elif serial_type >= 12 and serial_type % 2 == 0:
-        return '[BLOB]'
+        return "blob"
     elif serial_type >= 13 and serial_type % 2 == 1:
         return "utf8"
     return None

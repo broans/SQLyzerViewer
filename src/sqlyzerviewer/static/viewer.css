@@ -196,6 +196,58 @@ body {
     min-width: 100px;
 }
 
+.unit-window-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.unit-window-label {
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 120px;
+}
+
+.unit-jump-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.unit-jump-controls label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.unit-jump-controls input {
+    width: 90px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.secondary-button {
+    padding: 5px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.secondary-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .address-controls {
     display: flex;
     gap: 12px;
@@ -435,5 +487,10 @@ body {
 @media (max-width: 900px) {
     .layout {
         grid-template-columns: 1fr;
+    }
+
+    .unit-window-controls,
+    .unit-jump-controls {
+        width: 100%;
     }
 }
